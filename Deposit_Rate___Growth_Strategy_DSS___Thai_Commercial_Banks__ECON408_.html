@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deposit Rate &amp; Growth Strategy DSS | Thai Commercial Banks (ECON408)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cmu: {
+              purple: '#3B1E54',
+              dark: '#2A123E',
+              soft: '#F4EFF9',
+              gold: '#A37E2C',
+              goldlight: '#FBF6E9'
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans Thai"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Inter", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+      background-color: #F7F6FA;
+      color: #1E293B;
+    }
+    input[type="range"] {
+      accent-color: #3B1E54;
+    }
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background-color: #3B1E54;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(59, 30, 84, 0.22);
+    }
+    .preset-chip {
+      transition: all 0.15s ease;
+    }
+    .preset-chip:hover {
+      transform: translateY(-1px);
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E5E1EC;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(30, 41, 59, 0.04);
+    }
+    .kpi-card {
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .kpi-card:hover {
+      border-color: #C7B8D9;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Header -->
+  <header class="bg-cmu-purple text-white border-b-4 border-cmu-gold sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-cmu-gold/60 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-cmu-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate" id="txt-app-title">
+            จำลองส่วนต่างดอกเบี้ยเงินฝาก (Deposit DSS)
+          </h1>
+          <p class="text-xs text-purple-200 truncate" id="txt-app-subtitle">
+            ธนาคารพาณิชย์ไทย · ECON408
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-400/20 text-amber-200 border border-amber-300/40" id="txt-badge-synth">
+          ข้อมูลสังเคราะห์
+        </span>
+        <div class="inline-flex rounded-lg bg-white/10 p-0.5 border border-white/20" role="group" aria-label="Language switch">
+          <button type="button" id="btn-lang-th" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-cmu-purple">TH</button>
+          <button type="button" id="btn-lang-en" class="px-2.5 py-1 rounded-md text-xs font-semibold text-white/80 hover:text-white">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Academic Integrity Notice -->
+    <div class="bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex items-start gap-3 text-sm text-amber-950">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+      </svg>
+      <p id="txt-notice" class="leading-relaxed">
+        <strong>หมายเหตุ:</strong> พารามิเตอร์ทั้งหมดมาจาก<strong>ข้อมูลสังเคราะห์ (บทที่ 4)</strong> เพื่อสาธิตแบบจำลองเท่านั้น ไม่ใช่ข้อมูลจริงของธนาคารพาณิชย์ไทย
+      </p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="card p-1.5 flex flex-wrap gap-1.5" role="tablist" aria-label="DSS Views">
+      <button type="button" role="tab" aria-selected="true" data-tab="simulator" class="tab-btn active flex-1 min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold text-center">
+        <span id="txt-tab-sim">1. จำลองผล</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-tab="products" class="tab-btn flex-1 min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 text-center">
+        <span id="txt-tab-prod">2. TD vs. CASA</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-tab="diagnostics" class="tab-btn flex-1 min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 text-center">
+        <span id="txt-tab-diag">3. ความแกร่ง</span>
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-tab="guide" class="tab-btn flex-1 min-w-[140px] px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 text-center">
+        <span id="txt-tab-guide">4. คู่มือ</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-cmu-purple text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-cmu-gold/50 transition-opacity duration-200"></div>
+
+    <!-- ===================== TAB 1: SIMULATOR ===================== -->
+    <section id="panel-simulator" class="space-y-5">
+
+      <!-- Preset Scenarios -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <h2 class="text-sm font-semibold text-cmu-purple" id="txt-preset-title">สถานการณ์ตัวอย่าง</h2>
+          <span class="text-xs text-slate-500" id="txt-preset-sub">คลิกเพื่อลองค่าทันที</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-preset="default" class="preset-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-cmu-soft text-cmu-purple border border-purple-200 hover:bg-purple-100">
+            <span id="txt-p-default">ค่าเริ่มต้น</span>
+          </button>
+          <button type="button" data-preset="ratewar" class="preset-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+            <span id="txt-p-ratewar">สงครามดอกเบี้ย (+1.25)</span>
+          </button>
+          <button type="button" data-preset="dsiblow" class="preset-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100">
+            <span id="txt-p-dsiblow">D-SIB ราคาต่ำ (−0.50)</span>
+          </button>
+          <button type="button" data-preset="merger" class="preset-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100">
+            <span id="txt-p-merger">TTB Merger</span>
+          </button>
+          <button type="button" data-preset="adverse" class="preset-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100">
+            <span id="txt-p-adverse">Adverse (+0.75)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Grid: Inputs + Outputs -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Input Panel -->
+        <aside class="lg:col-span-4 card p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-base font-bold text-cmu-purple" id="txt-input-title">ตัวแปรนำเข้า</h2>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">Eq. (3.7)</span>
+          </div>
+
+          <!-- Scenario Selector -->
+          <div>
+            <label for="inp-scenario" class="block text-xs font-semibold text-slate-700 mb-1" id="txt-lbl-scenario">
+              สถานการณ์ข้อมูล
+            </label>
+            <select id="inp-scenario" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cmu-purple/40">
+              <option value="ideal">Ideal</option>
+              <option value="realistic" selected>Realistic (หลัก)</option>
+              <option value="adverse">Adverse</option>
+            </select>
+          </div>
+
+          <!-- Bank Group -->
+          <div>
+            <span class="block text-xs font-semibold text-slate-700 mb-1.5" id="txt-lbl-group">กลุ่มธนาคาร</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-group-nondsib" class="px-3 py-2 rounded-lg text-xs font-semibold border border-cmu-purple bg-cmu-purple text-white">
+                Non-D-SIBs
+              </button>
+              <button type="button" id="btn-group-dsib" class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
+                D-SIBs
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1" id="txt-hint-group">
+              D-SIBs: ธนาคารใหญ่ 6 แห่ง · Non-D-SIBs: กลาง–เล็ก 5 แห่ง
+            </p>
+          </div>
+
+          <!-- Spread Slider + Number -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="inp-spread-num" class="text-xs font-semibold text-slate-700" id="txt-lbl-spread">
+                ส่วนต่างดอกเบี้ย (Spread, pp)
+              </label>
+              <span id="txt-spread-bps" class="text-xs font-semibold text-cmu-purple">+50 bps</span>
+            </div>
+            <input type="range" id="inp-spread-range" min="-2.00" max="2.00" step="0.05" value="0.50" class="w-full" />
+            <div class="flex items-center gap-2 mt-1.5">
+              <input type="number" id="inp-spread-num" min="-2.00" max="2.00" step="0.05" value="0.50"
+                     class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-cmu-purple/40" />
+              <span class="text-xs text-slate-500 shrink-0">pp</span>
+            </div>
+            <p id="err-spread" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+          </div>
+
+          <!-- SE Method -->
+          <div>
+            <label for="inp-se" class="block text-xs font-semibold text-slate-700 mb-1" id="txt-lbl-se">
+              Standard Error
+            </label>
+            <select id="inp-se" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cmu-purple/40">
+              <option value="dk" selected>Driscoll–Kraay (หลัก)</option>
+              <option value="cluster">Bank-Clustered</option>
+            </select>
+          </div>
+
+          <!-- Illustrative Financial Inputs -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-600" id="txt-lbl-extra">ค่าสมมติฐานตัวอย่าง</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Non-research</span>
+            </div>
+
+            <div>
+              <label for="inp-base-dep" class="block text-xs font-medium text-slate-700 mb-1" id="txt-lbl-basedep">
+                ฐานเงินฝาก (ลบ.)
+              </label>
+              <input type="number" id="inp-base-dep" min="1000" max="5000000" step="1000" value="100000"
+                     class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cmu-purple/40" />
+              <p id="err-basedep" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                <label for="inp-td-share" id="txt-lbl-td">สัดส่วน TD</label>
+                <span id="txt-td-casa-ratio" class="font-semibold text-cmu-purple">TD 50% / CASA 50%</span>
+              </div>
+              <input type="range" id="inp-td-share" min="0" max="100" step="5" value="50" class="w-full" />
+            </div>
+
+            <div>
+              <label for="inp-mkt-rate" class="block text-xs font-medium text-slate-700 mb-1" id="txt-lbl-mktrate">
+                ดอกเบี้ยตลาด (% ต่อปี)
+              </label>
+              <input type="number" id="inp-mkt-rate" min="0" max="10" step="0.05" value="1.50"
+                     class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cmu-purple/40" />
+              <p id="err-mktrate" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+            </div>
+          </div>
+
+          <!-- Merger Toggle -->
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white cursor-pointer hover:bg-slate-50">
+            <div>
+              <span class="block text-xs font-semibold text-slate-800" id="txt-lbl-merger">รวมผลควบรวม TTB</span>
+              <span class="block text-[11px] text-slate-500" id="txt-sub-merger">ผลทางบัญชีครั้งเดียว</span>
+            </div>
+            <input type="checkbox" id="inp-merger" class="w-4 h-4 accent-cmu-purple rounded" />
+          </label>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" id="btn-run" class="w-full py-2.5 px-3 rounded-xl bg-cmu-purple hover:bg-cmu-dark text-white text-sm font-semibold shadow-sm transition">
+              <span id="txt-btn-run">คำนวณ</span>
+            </button>
+            <button type="button" id="btn-reset" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold border border-slate-300 transition">
+              <span id="txt-btn-reset">รีเซ็ต</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Output Dashboard -->
+        <div class="lg:col-span-8 space-y-5">
+
+          <!-- Adverse Warning Banner -->
+          <div id="banner-adverse" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-xl p-3.5 text-sm">
+            <strong id="txt-adv-title">คำเตือน (Scenario 3: Adverse):</strong>
+            <span id="txt-adv-body">โหมด Adverse มีอคติสูงมาก (Cov95 = 9%) ใช้ดูความเสี่ยงของแบบจำลองเท่านั้น</span>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div class="card kpi-card p-4 border-l-4 border-l-cmu-purple">
+              <p class="text-xs font-medium text-slate-500" id="txt-kpi1-lbl">เติบโตเงินฝากคาดการณ์</p>
+              <p class="text-2xl font-bold text-cmu-purple mt-1" id="kpi-growth">+0.68%</p>
+              <p class="text-[11px] text-slate-500 mt-1" id="kpi-growth-ci">95% CI: [+0.44%, +0.92%]</p>
+            </div>
+            <div class="card kpi-card p-4 border-l-4 border-l-emerald-600">
+              <p class="text-xs font-medium text-slate-500" id="txt-kpi2-lbl">เงินฝากเพิ่ม/ลด (ลบ.)*</p>
+              <p class="text-2xl font-bold text-emerald-700 mt-1" id="kpi-amount">+677.5</p>
+              <p class="text-[11px] text-slate-500 mt-1" id="kpi-amount-sub">ต่อไตรมาส</p>
+            </div>
+            <div class="card kpi-card p-4 border-l-4 border-l-cmu-gold">
+              <p class="text-xs font-medium text-slate-500" id="txt-kpi3-lbl">ความชันสุทธิ (β)</p>
+              <p class="text-2xl font-bold text-amber-800 mt-1" id="kpi-slope">1.3550</p>
+              <p class="text-[11px] text-slate-500 mt-1" id="kpi-slope-sub">Non-D-SIBs (β₁)</p>
+            </div>
+            <div class="card kpi-card p-4 border-l-4 border-l-slate-500">
+              <p class="text-xs font-medium text-slate-500" id="txt-kpi4-lbl">ต้นทุนดอกเบี้ยเพิ่ม/ไตรมาส*</p>
+              <p class="text-2xl font-bold text-slate-800 mt-1" id="kpi-cost">+128.4</p>
+              <p class="text-[11px] text-slate-500 mt-1" id="kpi-cost-sub">ค่าประมาณตัวอย่าง</p>
+            </div>
+          </div>
+
+          <!-- Dynamic Interpretation Box -->
+          <div class="card p-4 bg-cmu-soft/60 border-purple-200">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-cmu-purple mb-1.5" id="txt-interp-title">
+              สรุปผล
+            </h3>
+            <p class="text-sm text-slate-800 leading-relaxed" id="txt-interp-body"></p>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="card p-4">
+              <h3 class="text-sm font-bold text-slate-800 mb-0.5" id="txt-chart1-title">ความชัน: Non-D-SIBs vs. D-SIBs</h3>
+              <p class="text-xs text-slate-500 mb-3" id="txt-chart1-sub">ตาม Spread −1.5 ถึง +1.5 pp</p>
+              <div class="relative h-72">
+                <canvas id="chart-slope"></canvas>
+              </div>
+            </div>
+            <div class="card p-4">
+              <h3 class="text-sm font-bold text-slate-800 mb-0.5" id="txt-chart2-title">เทียบ 3 สถานการณ์</h3>
+              <p class="text-xs text-slate-500 mb-3" id="txt-chart2-sub">Ideal · Realistic · Adverse</p>
+              <div class="relative h-72">
+                <canvas id="chart-scenarios"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scenario Comparison Table -->
+          <div class="card p-4 overflow-x-auto">
+            <h3 class="text-sm font-bold text-slate-800 mb-3" id="txt-tbl-comp-title">ตารางเปรียบเทียบ</h3>
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-cmu-purple text-white">
+                  <th class="px-3 py-2 rounded-tl-lg" id="th-c-case">กรณี</th>
+                  <th class="px-3 py-2 text-right">Spread (pp)</th>
+                  <th class="px-3 py-2 text-right">Slope (β)</th>
+                  <th class="px-3 py-2 text-right">DepGrowth (%)</th>
+                  <th class="px-3 py-2 text-right rounded-tr-lg" id="th-c-amt">Δ เงินฝาก (ลบ.)*</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-comparison" class="divide-y divide-slate-200"></tbody>
+            </table>
+            <p class="text-[11px] text-slate-500 mt-2.5" id="txt-tbl-note">
+              *หน่วย “ลบ.” คำนวณจากฐานเงินฝากตัวอย่าง และ CI ของ D-SIBs เป็นค่าประมาณเบื้องต้น (ไม่มี Cov จาก lincom)
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: TD vs CASA ===================== -->
+    <section id="panel-products" class="hidden space-y-5">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-cmu-purple" id="txt-prod-title">เงินฝากประจำ (TD) vs. CASA</h2>
+            <p class="text-sm text-slate-600 mt-0.5" id="txt-prod-sub">
+              ผล Stacked Model (Realistic): <strong>TD ไวต่อดอกเบี้ยกว่า CASA +1.31 pp (p = 0.015)</strong>
+            </p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            p = 0.015
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div>
+            <label for="inp-p-spread" class="block text-xs font-semibold text-slate-700 mb-1">
+              ส่วนต่างอัตราดอกเบี้ย (Spread, pp): <span id="lbl-p-spread" class="text-cmu-purple font-bold">+0.50</span>
+            </label>
+            <input type="range" id="inp-p-spread" min="-1.5" max="1.5" step="0.05" value="0.50" class="w-full" />
+          </div>
+          <div>
+            <label for="inp-p-td-mix" class="block text-xs font-semibold text-slate-700 mb-1">
+              สัดส่วน TD: <span id="lbl-p-td-mix" class="text-cmu-purple font-bold">50%</span>
+            </label>
+            <input type="range" id="inp-p-td-mix" min="0" max="100" step="5" value="50" class="w-full" />
+          </div>
+          <div class="flex flex-col justify-center">
+            <span class="text-xs text-slate-500">ส่วนต่างการเติบโต (TD − CASA)</span>
+            <span class="text-xl font-bold text-emerald-700" id="kpi-td-gap">+0.66 pp</span>
+            <span class="text-[11px] text-slate-500">Δβ = +1.31 × Spread</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="card p-4">
+            <h3 class="text-sm font-bold text-slate-800 mb-1">ความต่างของอัตราการเติบโต (TD เทียบกับ CASA)</h3>
+            <p class="text-xs text-slate-500 mb-3">แสดงเฉพาะส่วนต่างความชันที่มีรายงานในบทที่ 4</p>
+            <div class="relative h-72">
+              <canvas id="chart-td-casa"></canvas>
+            </div>
+          </div>
+          <div class="card p-4 space-y-3">
+            <h3 class="text-sm font-bold text-cmu-purple">ข้อคิดทางเศรษฐศาสตร์เพื่อทีม ALM</h3>
+            <ul class="space-y-2.5 text-sm text-slate-700 list-disc pl-5 leading-relaxed">
+              <li><strong>CASA:</strong> เน้นทำธุรกรรม ย้ายเงินตามดอกเบี้ยช้า</li>
+              <li><strong>TD:</strong> เน้นผลตอบแทน ไวกว่า CASA <strong>+1.31 pp</strong> ต่อ Spread 1 pp</li>
+              <li><strong>กลยุทธ์ ALM:</strong> ธนาคารกลาง–เล็กควรเน้นแคมเปญ TD เพื่อประหยัดต้นทุน NIM</li>
+            </ul>
+            <div class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              บทที่ 4 รายงานเฉพาะส่วนต่าง (TD − CASA) ไม่ได้แยกค่าจุดของแต่ละบัญชี
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 3: DIAGNOSTICS & MONTE CARLO ===================== -->
+    <section id="panel-diagnostics" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Monte Carlo Validation Chart -->
+        <div class="card p-5">
+          <h2 class="text-base font-bold text-cmu-purple mb-1">Monte Carlo (R = 200)</h2>
+          <p class="text-xs text-slate-500 mb-3">อัตราครอบคลุม 95% CI และ Bias (คะแนนรวม 8.33/10)</p>
+          <div class="relative h-72">
+            <canvas id="chart-mc"></canvas>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
+            <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+              <div class="font-bold text-emerald-800">Ideal</div>
+              <div>Bias −0.01</div>
+              <div>Cov95: 91.5%</div>
+            </div>
+            <div class="p-2 rounded-lg bg-cmu-soft border border-purple-200">
+              <div class="font-bold text-cmu-purple">Realistic</div>
+              <div>Bias −0.03</div>
+              <div>DK: 91.5% / Cl: 88.5%</div>
+            </div>
+            <div class="p-2 rounded-lg bg-rose-50 border border-rose-200">
+              <div class="font-bold text-rose-800">Adverse</div>
+              <div>Bias −1.09</div>
+              <div>Cov95: 9.0%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Spurious Asymmetry Conceptual Lab -->
+        <div class="card p-5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-cmu-purple">Spurious Asymmetry</h2>
+              <p class="text-xs text-slate-500">ทำไมต้องคุมกลุ่ม D-SIB</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer shrink-0 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+              <input type="checkbox" id="chk-control-dsib" class="accent-cmu-purple w-4 h-4" />
+              <span>ควบคุม D-SIB</span>
+            </label>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-asymmetry"></canvas>
+          </div>
+          <p id="txt-asym-explain" class="text-xs leading-relaxed text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200"></p>
+        </div>
+      </div>
+
+      <!-- Diagnostic Tests Table (Exact from Chapter 4.5) -->
+      <div class="card p-5 overflow-x-auto">
+        <h2 class="text-base font-bold text-cmu-purple mb-1">ตารางวินิจฉัยแบบจำลอง (Realistic)</h2>
+        <p class="text-xs text-slate-500 mb-3">สรุปผลการทดสอบหลักจากบทที่ 4.5</p>
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-cmu-purple text-white">
+              <th class="px-3 py-2 rounded-tl-lg">การทดสอบ (Diagnostic Test)</th>
+              <th class="px-3 py-2 text-right">Statistic</th>
+              <th class="px-3 py-2 text-right">p-value</th>
+              <th class="px-3 py-2 rounded-tr-lg">ข้อสรุปทางสถิติ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <tr><td class="px-3 py-2 font-medium">Poolability F (FE vs Pooled)</td><td class="px-3 py-2 text-right">3.93</td><td class="px-3 py-2 text-right">&lt; 0.001</td><td class="px-3 py-2">เลือก Entity FE</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Breusch–Pagan LM (RE vs Pooled)</td><td class="px-3 py-2 text-right">9.53</td><td class="px-3 py-2 text-right">0.002</td><td class="px-3 py-2">มี Random Effects</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Hausman Test (FE vs RE)</td><td class="px-3 py-2 text-right">17.62</td><td class="px-3 py-2 text-right">0.001</td><td class="px-3 py-2">เลือก Entity FE</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Joint F (Time Dummies)</td><td class="px-3 py-2 text-right">2.57</td><td class="px-3 py-2 text-right">&lt; 0.001</td><td class="px-3 py-2">ควรรายงาน TWFE (β₁ = 1.38)</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Modified Wald (Hetero)</td><td class="px-3 py-2 text-right">60.88</td><td class="px-3 py-2 text-right">&lt; 0.001</td><td class="px-3 py-2">พบ Heteroskedasticity</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Wooldridge AR(1)</td><td class="px-3 py-2 text-right">3.18</td><td class="px-3 py-2 text-right">0.002</td><td class="px-3 py-2">พบ Serial Correlation</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Pesaran CD</td><td class="px-3 py-2 text-right">5.52</td><td class="px-3 py-2 text-right">&lt; 0.001</td><td class="px-3 py-2">พบ Cross-sectional Dependence</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Fisher-ADF (dep_growth)</td><td class="px-3 py-2 text-right">94.04</td><td class="px-3 py-2 text-right">&lt; 0.001</td><td class="px-3 py-2">Stationary I(0)</td></tr>
+            <tr><td class="px-3 py-2 font-medium">Fisher-ADF (spread)</td><td class="px-3 py-2 text-right">95.93</td><td class="px-3 py-2 text-right">&lt; 0.001</td><td class="px-3 py-2">Stationary I(0)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Transparency: Research Parameters vs DSS Assumptions -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card p-4 border-t-4 border-t-cmu-purple">
+          <h3 class="text-sm font-bold text-cmu-purple mb-2">พารามิเตอร์ที่ดึงตรงจากงานวิจัย (บทที่ 4)</h3>
+          <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>Ideal: β₁ = 1.77, β₃ = −1.35, Merger = 18.15</li>
+            <li>Realistic: β₁ = 1.36, β₃ = −1.04, Merger = 16.59</li>
+            <li>Adverse: β₁ = 0.98, β₃ = −0.70, Merger = 18.91</li>
+            <li>TD − CASA (Realistic): +1.31 pp (p = 0.015)</li>
+          </ul>
+        </div>
+        <div class="card p-4 border-t-4 border-t-cmu-gold">
+          <h3 class="text-sm font-bold text-amber-800 mb-2">สมมติฐานเพิ่มเติมและข้อจำกัดใน DSS</h3>
+          <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li>ฐานเงินฝากและดอกเบี้ยตลาดเป็นค่าสมมติที่ปรับได้เอง</li>
+            <li>ไม่ใส่ตัวแปรควบคุมที่บทที่ 4 ไม่ได้รายงานค่าประมาณ</li>
+            <li>CI ของ D-SIBs เป็นค่าประมาณ (ไม่มี Cov จาก lincom)</li>
+            <li>ผลที่ได้เป็นความสัมพันธ์เชิงสถิติ ไม่ใช่เหตุและผลโดยสมบูรณ์</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 4: GUIDE & CHECKLIST ===================== -->
+    <section id="panel-guide" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Testing Checklist -->
+        <div class="card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-cmu-purple">แบบตรวจสอบ (Checklist)</h2>
+            <span id="checklist-progress" class="text-xs font-bold px-2 py-0.5 rounded-full bg-cmu-soft text-cmu-purple">0 / 6</span>
+          </div>
+          <p class="text-xs text-slate-500">ติ๊กเมื่อทดสอบแต่ละกรณีแล้ว</p>
+          <div class="space-y-2 text-sm" id="checklist-items">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" data-chk="t1" class="mt-0.5 w-4 h-4 accent-cmu-purple" />
+              <span><strong>Default Scenario:</strong> Realistic, Non-D-SIB, Spread +0.50 pp → ได้ DepGrowth ≈ <strong>+0.68%</strong> (1.3550 × 0.50)</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" data-chk="t2" class="mt-0.5 w-4 h-4 accent-cmu-purple" />
+              <span><strong>Alternative Scenario (D-SIB):</strong> สลับเป็น D-SIBs ณ Spread +0.50 pp → ความชันลดเหลือ <strong>0.3121</strong> และ DepGrowth ≈ <strong>+0.16%</strong></span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" data-chk="t3" class="mt-0.5 w-4 h-4 accent-cmu-purple" />
+              <span><strong>Extreme Input:</strong> ตั้ง Spread = +2.00 pp และเปิด Merger TTB → ค่าเติบโตพุ่งขึ้นอย่างสมเหตุสมผลและไม่เกิด NaN</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" data-chk="t4" class="mt-0.5 w-4 h-4 accent-cmu-purple" />
+              <span><strong>Invalid Input:</strong> ลองพิมพ์ Spread = 10 หรือฐานเงินฝากติดลบ → ระบบแสดงข้อความเตือนสีแดงและไม่คำนวณผิดพลาด</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" data-chk="t5" class="mt-0.5 w-4 h-4 accent-cmu-purple" />
+              <span><strong>Reset Button:</strong> กดปุ่ม “รีเซ็ต” → ทุก Input กลับเป็น Realistic, Non-D-SIB, +0.50 pp, Merger OFF</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" data-chk="t6" class="mt-0.5 w-4 h-4 accent-cmu-purple" />
+              <span><strong>Mobile / Responsive:</strong> เปิดบนหน้าจอมือถือหรือย่อหน้าต่าง → ไม่ล้นขอบแนวนอน กราฟและปุ่มกดง่าย</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- GitHub Pages Quick Deployment Guide -->
+        <div class="card p-5 space-y-3">
+          <h2 class="text-base font-bold text-cmu-purple">วิธีขึ้น GitHub Pages</h2>
+          <ol class="text-sm text-slate-700 space-y-2.5 list-decimal pl-5 leading-relaxed">
+            <li>สมัคร/เข้าสู่ระบบที่ <strong>github.com</strong> จากนั้นกดปุ่มสีเขียว <strong>New</strong> เพื่อสร้าง Repository ใหม่</li>
+            <li>ตั้งชื่อ Repository เช่น <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">econ408-deposit-dss</code> เลือกเป็น <strong>Public</strong> แล้วกด <strong>Create repository</strong></li>
+            <li>กดลิงก์ <strong>uploading an existing file</strong> ลากไฟล์ <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">index.html</code> ใส่ลงไป แล้วกดปุ่ม <strong>Commit changes</strong></li>
+            <li>ไปที่แท็บ <strong>Settings</strong> → เมนูซ้ายเลือก <strong>Pages</strong></li>
+            <li>ตรงหัวข้อ <strong>Branch</strong> เลือก <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">main</code> และโฟลเดอร์ <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">/ (root)</code> แล้วกด <strong>Save</strong></li>
+            <li>รอ 1–2 นาที แล้วรีเฟรชหน้า จะได้ลิงก์เว็บไซต์สาธารณะรูปแบบ <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">https://&lt;username&gt;.github.io/econ408-deposit-dss/</code> สำหรับส่งให้เพื่อน 20+ คนประเมินได้ทันที</li>
+          </ol>
+          <div class="p-3 rounded-lg bg-cmu-goldlight border border-cmu-gold/40 text-xs text-slate-800">
+            <strong>วิธีอัปเดตเวอร์ชันใหม่:</strong> เปิด Repository → กดที่ไฟล์ <code class="bg-white px-1 rounded">index.html</code> → กดไอคอนรูปดินสอ (Edit) หรือกด <strong>Add file → Upload files</strong> แล้วอัปโหลดทับชื่อเดิม จากนั้นกด <strong>Commit changes</strong> ระบบจะอัปเดตเว็บไซต์ให้อัตโนมัติ
+          </div>
+        </div>
+      </div>
+
+      <!-- Author & References -->
+      <div class="card p-5 text-xs sm:text-sm text-slate-700 space-y-2">
+        <h2 class="text-base font-bold text-cmu-purple">ผู้พัฒนาและข้อมูลอ้างอิงงานวิจัย</h2>
+        <p><strong>ผู้วิจัยและพัฒนา DSS:</strong> นายศุภฤกษ์ แก้วกระโทก (รหัสนักศึกษา 671610398) · <strong>อาจารย์ที่ปรึกษา:</strong> รศ.ดร.คมสัน สุริยะ · คณะเศรษฐศาสตร์ มหาวิทยาลัยเชียงใหม่ (ภาคการศึกษาที่ 2 ปีการศึกษา 2569)</p>
+        <p><strong>หัวข้องานวิจัย:</strong> ความสัมพันธ์ระหว่างความแตกต่างของอัตราดอกเบี้ยเงินฝากระหว่างธนาคารกับการเติบโตของเงินฝากในธนาคารพาณิชย์ไทย (<em>The Relationship Between Bank-level Deposit Interest Rate Differentials and Deposit Growth in Thai Commercial Banks</em>)</p>
+        <p class="text-xs text-slate-500"><strong>ทฤษฎีและวรรณกรรมหลัก:</strong> Tobin (1969); Drechsler, Savov, &amp; Schnabl (2017); Klemperer (1995); Sharpe (1997); Hannan &amp; Berger (1991); Neumark &amp; Sharpe (1992); Driscoll &amp; Kraay (1998); Hoechle (2007); Chen et al. (2022); Erel et al. (2023); Gödl-Hanisch &amp; Pandolfo (2025); Srivastava et al. (2026).</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500">
+    ECON408 · ข้อมูลสังเคราะห์เท่านั้น · ศุภฤกษ์ แก้วกระโทก (671610398)
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED RESEARCH PARAMETERS (Exact from Chapters 4 & 5 — Synthetic)
+    // =========================================================================
+    const MODEL_PARAMS = {
+      ideal: {
+        labelTh: 'Ideal (Scenario 1)',
+        labelEn: 'Ideal (Scenario 1)',
+        b1: 1.7704, dkSeB1: 0.1249, clSeB1: 0.0916, pB1: '< 0.001',
+        b3: -1.3504, dkSeB3: 0.1734, clSeB3: 0.2181, pB3: '< 0.001',
+        merger: 18.1533, dkSeMerger: 0.1865,
+        mcBiasB1: -0.0112, mcCovDk: 91.5, mcCovCl: null
+      },
+      realistic: {
+        labelTh: 'Realistic (Scenario 2)',
+        labelEn: 'Realistic (Scenario 2)',
+        b1: 1.3550, dkSeB1: 0.2472, clSeB1: 0.1527, pB1: '< 0.001',
+        b3: -1.0429, dkSeB3: 0.4160, clSeB3: 0.2228, pB3: '0.0166',
+        merger: 16.5865, dkSeMerger: 0.2579,
+        mcBiasB1: -0.0279, mcCovDk: 91.5, mcCovCl: 88.5
+      },
+      adverse: {
+        labelTh: 'Adverse (Scenario 3)',
+        labelEn: 'Adverse (Scenario 3)',
+        b1: 0.9807, dkSeB1: 0.2285, clSeB1: 0.2911, pB1: '0.0001',
+        b3: -0.6985, dkSeB3: 0.2814, clSeB3: 0.4286, pB3: '0.0176',
+        merger: 18.9056, dkSeMerger: 0.6748,
+        mcBiasB1: -1.0912, mcCovDk: 9.0, mcCovCl: null
+      }
+    };
+
+    const TD_CASA_GAP_REALISTIC = 1.3123; // H4*: β1,TD - β1,CASA (one-sided p = 0.0152)
+
+    const DEFAULT_STATE = {
+      lang: 'th',
+      scenario: 'realistic',
+      group: 'nondsib', // 'nondsib' or 'dsib'
+      spread: 0.50,
+      seMethod: 'dk',   // 'dk' or 'cluster'
+      baseDep: 100000,
+      tdShare: 50,
+      mktRate: 1.50,
+      merger: false
+    };
+
+    let state = { ...DEFAULT_STATE };
+    let charts = {};
+
+    // =========================================================================
+    // 2. BILINGUAL TEXT DICTIONARY
+    // =========================================================================
+    const I18N = {
+      th: {
+        appTitle: 'จำลองส่วนต่างดอกเบี้ยเงินฝาก (Deposit DSS)',
+        appSubtitle: 'ธนาคารพาณิชย์ไทย · ECON408',
+        badgeSynth: 'ข้อมูลสังเคราะห์',
+        tabSim: '1. จำลองผล',
+        tabProd: '2. TD vs. CASA',
+        tabDiag: '3. ความแกร่ง',
+        tabGuide: '4. คู่มือ',
+        presetTitle: 'สถานการณ์ตัวอย่าง',
+        presetSub: 'คลิกเพื่อลองค่าทันที',
+        inputTitle: 'ตัวแปรนำเข้า',
+        btnRun: 'คำนวณ',
+        btnReset: 'รีเซ็ต',
+        kpi1: 'เติบโตเงินฝากคาดการณ์',
+        kpi2: 'เงินฝากเพิ่ม/ลด (ลบ.)*',
+        kpi3: 'ความชันสุทธิ (β)',
+        kpi4: 'ต้นทุนดอกเบี้ยเพิ่ม/ไตรมาส*',
+        interpTitle: 'สรุปผล',
+        chart1Title: 'ความชัน: Non-D-SIBs vs. D-SIBs',
+        chart1Sub: 'ตาม Spread −1.5 ถึง +1.5 pp',
+        chart2Title: 'เทียบ 3 สถานการณ์',
+        chart2Sub: 'Ideal · Realistic · Adverse',
+        tblCompTitle: 'ตารางเปรียบเทียบ'
+      },
+      en: {
+        appTitle: 'Decision Support System: Deposit Rate Spread & Deposit Growth',
+        appSubtitle: 'ธนาคารพาณิชย์ไทย · ECON408',
+        badgeSynth: 'Synthetic Data (MVSD V1.0)',
+        tabSim: '1. Rate Simulator',
+        tabProd: '2. TD vs. CASA',
+        tabDiag: '3. Diagnostics & Limits',
+        tabGuide: '4. Guide & Checklist',
+        presetTitle: 'Preset Scenarios (Click to try immediately)',
+        presetSub: 'Instantly updates parameters, KPIs, and charts',
+        inputTitle: 'Input Panel',
+        btnRun: 'Run Simulation',
+        btnReset: 'Reset to Default',
+        kpi1: 'Predicted Deposit Growth',
+        kpi2: 'Est. Deposit Change',
+        kpi3: 'Net Slope (β)',
+        kpi4: 'Est. Extra Interest Cost / Qtr',
+        interpTitle: 'Plain-Language Interpretation',
+        chart1Title: 'Growth Slope: Non-D-SIBs vs. D-SIBs',
+        chart1Sub: 'Predicted quarterly effect across Spread −1.50 to +1.50 pp (excl. merger)',
+        chart2Title: 'Cross-Scenario Comparison at Current Spread',
+        chart2Sub: 'Comparing Ideal, Realistic, and Adverse parameter sets',
+        tblCompTitle: 'Scenario Comparison Table (Current Input vs. Default)'
+      }
+    };
+
+    // =========================================================================
+    // 3. COMPUTATION HELPERS
+    // =========================================================================
+    function computeOutcome(scenarioKey, group, spread, seMethod, merger, baseDep, mktRate) {
+      const p = MODEL_PARAMS[scenarioKey];
+      const seB1 = seMethod === 'dk' ? p.dkSeB1 : p.clSeB1;
+      const seB3 = seMethod === 'dk' ? p.dkSeB3 : p.clSeB3;
+      const isDsib = group === 'dsib';
+
+      const slope = isDsib ? (p.b1 + p.b3) : p.b1;
+      // Note: Cov(b1, b3) is not reported in Ch.4, so D-SIB net SE uses independent approx with explicit caveat.
+      const seSlope = isDsib ? Math.sqrt(seB1 * seB1 + seB3 * seB3) : seB1;
+      const mergerEffect = merger ? p.merger : 0;
+
+      const spreadEffect = slope * spread;
+      const totalGrowth = spreadEffect + mergerEffect;
+      const ciHalf = 1.96 * Math.abs(spread) * seSlope;
+      const ciLow = totalGrowth - ciHalf;
+      const ciHigh = totalGrowth + ciHalf;
+
+      const deltaDep = baseDep * (totalGrowth / 100);
+      // Illustrative quarterly interest cost change relative to paying market avg rate:
+      // New deposits + existing base priced at (mktRate + spread) vs baseline paying mktRate
+      const newTotalDep = Math.max(0, baseDep + deltaDep);
+      const qtrBaselineCost = baseDep * (mktRate / 100) / 4;
+      const qtrNewCost = newTotalDep * (Math.max(0, mktRate + spread) / 100) / 4;
+      const extraCost = qtrNewCost - qtrBaselineCost;
+
+      return {
+        slope, seSlope, isDsib, spreadEffect, mergerEffect,
+        totalGrowth, ciLow, ciHigh, deltaDep, extraCost, p
+      };
+    }
+
+    function fmtNum(v, decimals = 2) {
+      if (!Number.isFinite(v)) return '0.00';
+      return v.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function fmtSigned(v, decimals = 2, suffix = '') {
+      if (!Number.isFinite(v)) return '0.00' + suffix;
+      const sign = v > 0 ? '+' : (v < 0 ? '−' : '');
+      return `${sign}${fmtNum(Math.abs(v), decimals)}${suffix}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 4. INPUT VALIDATION
+    // =========================================================================
+    function validateAndReadInputs() {
+      const spreadVal = parseFloat(document.getElementById('inp-spread-num').value);
+      const baseVal = parseFloat(document.getElementById('inp-base-dep').value);
+      const mktVal = parseFloat(document.getElementById('inp-mkt-rate').value);
+
+      let valid = true;
+      const errSpread = document.getElementById('err-spread');
+      const errBase = document.getElementById('err-basedep');
+      const errMkt = document.getElementById('err-mktrate');
+
+      if (!Number.isFinite(spreadVal) || spreadVal < -2 || spreadVal > 2) {
+        errSpread.textContent = state.lang === 'th' ? 'กรุณากรอกค่า Spread ระหว่าง −2.00 ถึง +2.00 pp' : 'Please enter Spread between −2.00 and +2.00 pp';
+        errSpread.classList.remove('hidden');
+        valid = false;
+      } else {
+        errSpread.classList.add('hidden');
+        state.spread = spreadVal;
+      }
+
+      if (!Number.isFinite(baseVal) || baseVal < 1000 || baseVal > 5000000) {
+        errBase.textContent = state.lang === 'th' ? 'กรุณากรอกฐานเงินฝากระหว่าง 1,000 ถึง 5,000,000 ล้านบาท' : 'Enter deposit base between 1,000 and 5,000,000 THB mn';
+        errBase.classList.remove('hidden');
+        valid = false;
+      } else {
+        errBase.classList.add('hidden');
+        state.baseDep = baseVal;
+      }
+
+      if (!Number.isFinite(mktVal) || mktVal < 0 || mktVal > 10) {
+        errMkt.textContent = state.lang === 'th' ? 'กรุณากรอกดอกเบี้ยตลาดระหว่าง 0 ถึง 10% ต่อปี' : 'Enter market rate between 0% and 10% p.a.';
+        errMkt.classList.remove('hidden');
+        valid = false;
+      } else {
+        errMkt.classList.add('hidden');
+        state.mktRate = mktVal;
+      }
+
+      state.scenario = document.getElementById('inp-scenario').value;
+      state.seMethod = document.getElementById('inp-se').value;
+      state.tdShare = parseInt(document.getElementById('inp-td-share').value, 10) || 0;
+      state.merger = document.getElementById('inp-merger').checked;
+
+      return valid;
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('inp-scenario').value = state.scenario;
+      document.getElementById('inp-se').value = state.seMethod;
+      document.getElementById('inp-spread-range').value = state.spread;
+      document.getElementById('inp-spread-num').value = state.spread.toFixed(2);
+      document.getElementById('inp-base-dep').value = state.baseDep;
+      document.getElementById('inp-td-share').value = state.tdShare;
+      document.getElementById('inp-mkt-rate').value = state.mktRate.toFixed(2);
+      document.getElementById('inp-merger').checked = state.merger;
+
+      const btnNon = document.getElementById('btn-group-nondsib');
+      const btnDsib = document.getElementById('btn-group-dsib');
+      if (state.group === 'nondsib') {
+        btnNon.className = 'px-3 py-2 rounded-lg text-xs font-semibold border border-cmu-purple bg-cmu-purple text-white';
+        btnDsib.className = 'px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+      } else {
+        btnDsib.className = 'px-3 py-2 rounded-lg text-xs font-semibold border border-cmu-purple bg-cmu-purple text-white';
+        btnNon.className = 'px-3 py-2 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDER SIMULATOR UI & CHARTS
+    // =========================================================================
+    function renderSimulator() {
+      const bps = Math.round(state.spread * 100);
+      document.getElementById('txt-spread-bps').textContent = `${bps > 0 ? '+' : ''}${bps} bps`;
+      document.getElementById('txt-td-casa-ratio').textContent = `TD ${state.tdShare}% / CASA ${100 - state.tdShare}%`;
+
+      const res = computeOutcome(state.scenario, state.group, state.spread, state.seMethod, state.merger, state.baseDep, state.mktRate);
+      const resOther = computeOutcome(state.scenario, state.group === 'nondsib' ? 'dsib' : 'nondsib', state.spread, state.seMethod, state.merger, state.baseDep, state.mktRate);
+      const resDefault = computeOutcome(DEFAULT_STATE.scenario, DEFAULT_STATE.group, DEFAULT_STATE.spread, DEFAULT_STATE.seMethod, DEFAULT_STATE.merger, DEFAULT_STATE.baseDep, DEFAULT_STATE.mktRate);
+
+      // Adverse Banner
+      document.getElementById('banner-adverse').classList.toggle('hidden', state.scenario !== 'adverse');
+
+      // KPIs
+      document.getElementById('kpi-growth').textContent = fmtSigned(res.totalGrowth, 2, '%');
+      document.getElementById('kpi-growth-ci').textContent = res.isDsib
+        ? `95% CI*: [${fmtSigned(res.ciLow, 2, '%')}, ${fmtSigned(res.ciHigh, 2, '%')}]`
+        : `95% CI: [${fmtSigned(res.ciLow, 2, '%')}, ${fmtSigned(res.ciHigh, 2, '%')}]`;
+      document.getElementById('kpi-amount').textContent = fmtSigned(res.deltaDep, 0);
+      document.getElementById('kpi-slope').textContent = fmtNum(res.slope, 2);
+      document.getElementById('kpi-slope-sub').textContent = res.isDsib
+        ? `D-SIBs (β₁+β₃ ≈ ${fmtNum((res.slope / res.p.b1) * 100, 1)}% Non-D-SIB)`
+        : 'Non-D-SIBs (β₁)';
+      document.getElementById('kpi-cost').textContent = fmtSigned(res.extraCost, 0);
+
+      // Plain-language interpretation
+      const groupName = state.group === 'nondsib' ? (state.lang === 'th' ? 'ธนาคารขนาดกลาง–เล็ก (Non-D-SIBs)' : 'Non-D-SIBs') : (state.lang === 'th' ? 'ธนาคารขนาดใหญ่ (D-SIBs)' : 'D-SIBs');
+      const peerName = state.group === 'nondsib' ? 'D-SIBs' : 'Non-D-SIBs';
+      const mergerTxt = state.merger
+        ? (state.lang === 'th' ? ` (รวมผลกระทบทางบัญชีจากการควบรวมกิจการ +${fmtNum(res.mergerEffect, 2)} pp)` : ` (incl. merger accounting jump +${fmtNum(res.mergerEffect, 2)} pp)`)
+        : '';
+      const tdNote = state.tdShare >= 65
+        ? (state.lang === 'th' ? ' พอร์ตเน้นเงินฝากประจำสูง ซึ่งไวต่อดอกเบี้ยกว่า CASA อย่างมีนัยสำคัญ (+1.3123 pp)' : ' High TD share increases price sensitivity (+1.3123 pp vs CASA).')
+        : (state.tdShare <= 35
+          ? (state.lang === 'th' ? ' พอร์ตเน้น CASA สูง ซึ่งมีความหนืดกว่าและตอบสนองต่อดอกเบี้ยช้ากว่า TD' : ' High CASA share is stickier and less rate-sensitive than TD.')
+          : '');
+
+      if (state.lang === 'th') {
+        document.getElementById('txt-interp-body').textContent =
+          `${groupName} ตั้ง Spread ${fmtSigned(state.spread, 2, ' pp')} → คาดว่าเงินฝากเติบโต ${fmtSigned(res.totalGrowth, 2, '%')}${mergerTxt} (${fmtSigned(res.deltaDep, 0, ' ลบ.')}) เทียบกับ ${peerName} ที่ ${fmtSigned(resOther.totalGrowth, 2, '%')}`;
+      } else {
+        document.getElementById('txt-interp-body').textContent =
+          `${groupName} at ${fmtSigned(state.spread, 2, ' pp')} spread → ${fmtSigned(res.totalGrowth, 2, '%')} growth${mergerTxt} (${fmtSigned(res.deltaDep, 0, ' THB mn')}) vs. ${peerName} at ${fmtSigned(resOther.totalGrowth, 2, '%')}.`;
+      }
+
+      // Comparison Table
+      const rows = [
+        { name: state.lang === 'th' ? 'ค่าเริ่มต้น (Default: Realistic · Non-D-SIB)' : 'Default (Realistic · Non-D-SIB)', sp: DEFAULT_STATE.spread, r: resDefault, highlight: false },
+        { name: state.lang === 'th' ? `ปัจจุบัน (${groupName})` : `Current (${groupName})`, sp: state.spread, r: res, highlight: true },
+        { name: state.lang === 'th' ? `เทียบกลุ่ม ${peerName} (Spread เดียวกัน)` : `Peer ${peerName} (Same Spread)`, sp: state.spread, r: resOther, highlight: false }
+      ];
+      document.getElementById('tbody-comparison').innerHTML = rows.map(row => `
+        <tr class="${row.highlight ? 'bg-cmu-soft font-semibold' : 'bg-white'}">
+          <td class="px-3 py-2">${row.name}</td>
+          <td class="px-3 py-2 text-right">${fmtSigned(row.sp, 2)}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(row.r.slope, 2)}</td>
+          <td class="px-3 py-2 text-right ${row.r.totalGrowth >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtSigned(row.r.totalGrowth, 2, '%')}</td>
+          <td class="px-3 py-2 text-right">${fmtSigned(row.r.deltaDep, 0)}</td>
+        </tr>
+      `).join('');
+
+      // Update Chart 1: Slope Line Chart
+      const xs = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5];
+      const pCur = MODEL_PARAMS[state.scenario];
+      const lineNon = xs.map(x => Number((pCur.b1 * x).toFixed(3)));
+      const lineDsib = xs.map(x => Number(((pCur.b1 + pCur.b3) * x).toFixed(3)));
+      const clampedSpread = Math.max(-1.5, Math.min(1.5, state.spread));
+
+      if (!charts.slope) {
+        const ctx1 = document.getElementById('chart-slope').getContext('2d');
+        charts.slope = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels: xs.map(x => `${x > 0 ? '+' : ''}${x.toFixed(1)}`),
+            datasets: [
+              { label: 'Non-D-SIBs (β₁)', data: lineNon, borderColor: '#3B1E54', backgroundColor: 'rgba(59,30,84,0.08)', borderWidth: 2.5, tension: 0, pointRadius: 3 },
+              { label: 'D-SIBs (β₁+β₃)', data: lineDsib, borderColor: '#A37E2C', backgroundColor: 'rgba(163,126,44,0.08)', borderWidth: 2.5, tension: 0, pointRadius: 3 },
+              { label: 'Selected', type: 'scatter', data: [{ x: `${clampedSpread > 0 ? '+' : ''}${clampedSpread.toFixed(1)}`, y: res.spreadEffect }], backgroundColor: '#059669', borderColor: '#FFFFFF', borderWidth: 2, pointRadius: 7 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              x: { title: { display: true, text: 'Spread_{i,t−1} (pp)' }, grid: { color: '#F1F5F9' } },
+              y: { title: { display: true, text: 'Deposit Growth (%)' }, grid: { color: '#E2E8F0' } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      } else {
+        charts.slope.data.datasets[0].data = lineNon;
+        charts.slope.data.datasets[1].data = lineDsib;
+        charts.slope.data.datasets[2] = {
+          label: state.lang === 'th' ? 'จุดที่คุณเลือก' : 'Selected',
+          type: 'scatter',
+          data: [{ x: xs.reduce((prev, curr) => Math.abs(curr - clampedSpread) < Math.abs(prev - clampedSpread) ? curr : prev).toFixed(1).replace(/^([0-9])/, (m) => parseFloat(xs.reduce((prev, curr) => Math.abs(curr - clampedSpread) < Math.abs(prev - clampedSpread) ? curr : prev)) > 0 ? '+' + m : m), y: Number(res.spreadEffect.toFixed(3)) }],
+          backgroundColor: '#059669',
+          borderColor: '#FFFFFF',
+          borderWidth: 2,
+          pointRadius: 7
+        };
+        // Simplify scatter point using exact nearest label index
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        xs.forEach((v, i) => {
+          const d = Math.abs(v - state.spread);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        });
+        const lbl = `${xs[bestIdx] > 0 ? '+' : ''}${xs[bestIdx].toFixed(1)}`;
+        charts.slope.data.datasets[2].data = [{ x: lbl, y: Number((res.slope * xs[bestIdx]).toFixed(3)) }];
+        charts.slope.update();
+      }
+
+      // Update Chart 2: Cross-Scenario Comparison
+      const scenKeys = ['ideal', 'realistic', 'adverse'];
+      const barNon = scenKeys.map(k => Number(computeOutcome(k, 'nondsib', state.spread, state.seMethod, state.merger, state.baseDep, state.mktRate).totalGrowth.toFixed(2)));
+      const barDsib = scenKeys.map(k => Number(computeOutcome(k, 'dsib', state.spread, state.seMethod, state.merger, state.baseDep, state.mktRate).totalGrowth.toFixed(2)));
+
+      if (!charts.scenarios) {
+        const ctx2 = document.getElementById('chart-scenarios').getContext('2d');
+        charts.scenarios = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ['Ideal (1)', 'Realistic (2)', 'Adverse (3)'],
+            datasets: [
+              { label: 'Non-D-SIBs', data: barNon, backgroundColor: '#3B1E54', borderRadius: 6 },
+              { label: 'D-SIBs', data: barDsib, backgroundColor: '#A37E2C', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { title: { display: true, text: 'DepGrowth (%)' }, grid: { color: '#E2E8F0' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      } else {
+        charts.scenarios.data.datasets[0].data = barNon;
+        charts.scenarios.data.datasets[1].data = barDsib;
+        charts.scenarios.update();
+      }
+    }
+
+    // =========================================================================
+    // 6. TAB 2: TD vs CASA CHART
+    // =========================================================================
+    function renderProductTab() {
+      const sp = parseFloat(document.getElementById('inp-p-spread').value);
+      const tdMix = parseInt(document.getElementById('inp-p-td-mix').value, 10);
+      document.getElementById('lbl-p-spread').textContent = fmtSigned(sp, 2);
+      document.getElementById('lbl-p-td-mix').textContent = `${tdMix}%`;
+
+      const gap = TD_CASA_GAP_REALISTIC * sp;
+      document.getElementById('kpi-td-gap').textContent = fmtSigned(gap, 2, ' pp');
+
+      const xs = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5];
+      const gaps = xs.map(x => Number((TD_CASA_GAP_REALISTIC * x).toFixed(3)));
+      const weightedGain = xs.map(x => Number((TD_CASA_GAP_REALISTIC * (tdMix / 100) * x).toFixed(3)));
+
+      if (!charts.tdCasa) {
+        const ctx = document.getElementById('chart-td-casa').getContext('2d');
+        charts.tdCasa = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: xs.map(x => `${x > 0 ? '+' : ''}${x.toFixed(1)} pp`),
+            datasets: [
+              { label: 'TD − CASA Gap (100% TD)', data: gaps, backgroundColor: '#0F766E', borderRadius: 5 },
+              { label: `Weighted Effect (${tdMix}% TD)`, data: weightedGain, backgroundColor: '#A37E2C', borderRadius: 5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { title: { display: true, text: 'Differential Growth (pp)' }, grid: { color: '#E2E8F0' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      } else {
+        charts.tdCasa.data.datasets[1].label = `Weighted Effect (${tdMix}% TD)`;
+        charts.tdCasa.data.datasets[1].data = weightedGain;
+        charts.tdCasa.update();
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB 3: DIAGNOSTICS, MONTE CARLO & SPURIOUS ASYMMETRY
+    // =========================================================================
+    function renderDiagnosticsTab() {
+      if (!charts.mc) {
+        const ctxMc = document.getElementById('chart-mc').getContext('2d');
+        charts.mc = new Chart(ctxMc, {
+          type: 'bar',
+          data: {
+            labels: ['Ideal (DK)', 'Realistic (DK)', 'Realistic (Cluster)', 'Adverse (DK)'],
+            datasets: [{
+              label: '95% CI Coverage (%)',
+              data: [91.5, 91.5, 88.5, 9.0],
+              backgroundColor: ['#059669', '#3B1E54', '#7C5FA0', '#E11D48'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { min: 0, max: 100, title: { display: true, text: 'Coverage (%)' }, grid: { color: '#E2E8F0' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      const controlDsib = document.getElementById('chk-control-dsib').checked;
+      // Conceptual illustration grounded in Ch. 5.2.3 (Realistic slopes: Non-D-SIB = 1.3550, D-SIB = 0.3121)
+      const labels = controlDsib
+        ? ['Non-D-SIB (−)', 'Non-D-SIB (+)', 'D-SIB (−)', 'D-SIB (+)']
+        : ['Spread ลบ (D-SIB ปนมาก)', 'Spread บวก (Non-D-SIB ปนมาก)'];
+      const vals = controlDsib
+        ? [1.355, 1.355, 0.312, 0.312]
+        : [0.312, 1.355];
+      const colors = controlDsib
+        ? ['#3B1E54', '#3B1E54', '#A37E2C', '#A37E2C']
+        : ['#E11D48', '#059669'];
+
+      document.getElementById('txt-asym-explain').textContent = controlDsib
+        ? 'เมื่อคุม D-SIB แล้ว จะเห็นว่าความต่างมาจากกลุ่มธนาคาร (1.36 vs. 0.31) ไม่ใช่เครื่องหมายของ Spread'
+        : 'หากไม่คุม D-SIB ความต่างของกลุ่มธนาคารอาจถูกตีความผิดเป็นความไม่สมมาตรของราคา (Spurious Asymmetry)';
+
+      if (!charts.asym) {
+        const ctxA = document.getElementById('chart-asymmetry').getContext('2d');
+        charts.asym = new Chart(ctxA, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{ label: 'Illustrative Slope (β)', data: vals, backgroundColor: colors, borderRadius: 6 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { min: 0, max: 1.8, title: { display: true, text: 'Slope (β)' }, grid: { color: '#E2E8F0' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      } else {
+        charts.asym.data.labels = labels;
+        charts.asym.data.datasets[0].data = vals;
+        charts.asym.data.datasets[0].backgroundColor = colors;
+        charts.asym.update();
+      }
+    }
+
+    // =========================================================================
+    // 8. LANGUAGE SWITCH & CHECKLIST STORAGE
+    // =========================================================================
+    function applyLanguage(lang) {
+      state.lang = lang;
+      const t = I18N[lang];
+      document.getElementById('txt-app-title').textContent = t.appTitle;
+      document.getElementById('txt-app-subtitle').textContent = t.appSubtitle;
+      document.getElementById('txt-badge-synth').textContent = t.badgeSynth;
+      document.getElementById('txt-tab-sim').textContent = t.tabSim;
+      document.getElementById('txt-tab-prod').textContent = t.tabProd;
+      document.getElementById('txt-tab-diag').textContent = t.tabDiag;
+      document.getElementById('txt-tab-guide').textContent = t.tabGuide;
+      document.getElementById('txt-preset-title').textContent = t.presetTitle;
+      document.getElementById('txt-preset-sub').textContent = t.presetSub;
+      document.getElementById('txt-input-title').textContent = t.inputTitle;
+      document.getElementById('txt-btn-run').textContent = t.btnRun;
+      document.getElementById('txt-btn-reset').textContent = t.btnReset;
+      document.getElementById('txt-kpi1-lbl').textContent = t.kpi1;
+      document.getElementById('txt-kpi2-lbl').textContent = t.kpi2;
+      document.getElementById('txt-kpi3-lbl').textContent = t.kpi3;
+      document.getElementById('txt-kpi4-lbl').textContent = t.kpi4;
+      document.getElementById('txt-interp-title').textContent = t.interpTitle;
+      document.getElementById('txt-chart1-title').textContent = t.chart1Title;
+      document.getElementById('txt-chart1-sub').textContent = t.chart1Sub;
+      document.getElementById('txt-chart2-title').textContent = t.chart2Title;
+      document.getElementById('txt-chart2-sub').textContent = t.chart2Sub;
+      document.getElementById('txt-tbl-comp-title').textContent = t.tblCompTitle;
+
+      const bTh = document.getElementById('btn-lang-th');
+      const bEn = document.getElementById('btn-lang-en');
+      if (lang === 'th') {
+        bTh.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-cmu-purple';
+        bEn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-white/80 hover:text-white';
+      } else {
+        bEn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-cmu-purple';
+        bTh.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-white/80 hover:text-white';
+      }
+      renderSimulator();
+    }
+
+    function initChecklist() {
+      const boxes = document.querySelectorAll('#checklist-items input[type="checkbox"]');
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem('econ408_dss_checklist') || '{}');
+      } catch (e) { saved = {}; }
+
+      const updateCount = () => {
+        const done = Array.from(boxes).filter(b => b.checked).length;
+        document.getElementById('checklist-progress').textContent = `${done} / ${boxes.length}`;
+      };
+
+      boxes.forEach(box => {
+        const key = box.getAttribute('data-chk');
+        if (saved[key]) box.checked = true;
+        box.addEventListener('change', () => {
+          saved[key] = box.checked;
+          try { localStorage.setItem('econ408_dss_checklist', JSON.stringify(saved)); } catch (e) {}
+          updateCount();
+        });
+      });
+      updateCount();
+    }
+
+    // =========================================================================
+    // 9. EVENT WIRING
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tab switching
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active');
+            b.classList.add('text-slate-600');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('active');
+          btn.classList.remove('text-slate-600');
+          btn.setAttribute('aria-selected', 'true');
+
+          ['simulator', 'products', 'diagnostics', 'guide'].forEach(id => {
+            document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== target);
+          });
+
+          if (target === 'products') renderProductTab();
+          if (target === 'diagnostics') renderDiagnosticsTab();
+          if (target === 'simulator') renderSimulator();
+        });
+      });
+
+      // Language buttons
+      document.getElementById('btn-lang-th').addEventListener('click', () => applyLanguage('th'));
+      document.getElementById('btn-lang-en').addEventListener('click', () => applyLanguage('en'));
+
+      // Bank group buttons
+      document.getElementById('btn-group-nondsib').addEventListener('click', () => {
+        state.group = 'nondsib';
+        syncInputsFromState();
+        renderSimulator();
+      });
+      document.getElementById('btn-group-dsib').addEventListener('click', () => {
+        state.group = 'dsib';
+        syncInputsFromState();
+        renderSimulator();
+      });
+
+      // Linked spread slider & numeric input
+      document.getElementById('inp-spread-range').addEventListener('input', (e) => {
+        document.getElementById('inp-spread-num').value = parseFloat(e.target.value).toFixed(2);
+        if (validateAndReadInputs()) renderSimulator();
+      });
+      document.getElementById('inp-spread-num').addEventListener('input', () => {
+        if (validateAndReadInputs()) {
+          document.getElementById('inp-spread-range').value = state.spread;
+          renderSimulator();
+        }
+      });
+
+      // Other live inputs
+      ['inp-scenario', 'inp-se', 'inp-base-dep', 'inp-td-share', 'inp-mkt-rate', 'inp-merger'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          if (validateAndReadInputs()) renderSimulator();
+        });
+      });
+
+      // Run & Reset buttons
+      document.getElementById('btn-run').addEventListener('click', () => {
+        if (validateAndReadInputs()) {
+          renderSimulator();
+          showToast(state.lang === 'th' ? 'คำนวณใหม่เรียบร้อยแล้ว' : 'Simulation updated');
+        } else {
+          showToast(state.lang === 'th' ? 'กรุณาตรวจสอบค่า Input ที่แจ้งเตือนสีแดง' : 'Please check invalid inputs');
+        }
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        const lang = state.lang;
+        state = { ...DEFAULT_STATE, lang };
+        syncInputsFromState();
+        document.getElementById('err-spread').classList.add('hidden');
+        document.getElementById('err-basedep').classList.add('hidden');
+        document.getElementById('err-mktrate').classList.add('hidden');
+        renderSimulator();
+        showToast(lang === 'th' ? 'รีเซ็ตกลับสู่ค่าเริ่มต้นแล้ว' : 'Reset to default');
+      });
+
+      // Preset Chips
+      const PRESETS = {
+        default: { scenario: 'realistic', group: 'nondsib', spread: 0.50, tdShare: 50, merger: false },
+        ratewar: { scenario: 'realistic', group: 'nondsib', spread: 1.25, tdShare: 80, merger: false },
+        dsiblow: { scenario: 'realistic', group: 'dsib', spread: -0.50, tdShare: 35, merger: false },
+        merger:  { scenario: 'realistic', group: 'dsib', spread: 0.00, tdShare: 50, merger: true },
+        adverse: { scenario: 'adverse',   group: 'nondsib', spread: 0.75, tdShare: 50, merger: false }
+      };
+      document.querySelectorAll('[data-preset]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const key = chip.getAttribute('data-preset');
+          Object.assign(state, PRESETS[key]);
+          syncInputsFromState();
+          renderSimulator();
+          showToast(state.lang === 'th' ? 'โหลดสถานการณ์จำลองแล้ว' : 'Preset scenario loaded');
+        });
+      });
+
+      // Tab 2 & 3 interactive controls
+      document.getElementById('inp-p-spread').addEventListener('input', renderProductTab);
+      document.getElementById('inp-p-td-mix').addEventListener('input', renderProductTab);
+      document.getElementById('chk-control-dsib').addEventListener('change', renderDiagnosticsTab);
+
+      // Initial render
+      syncInputsFromState();
+      initChecklist();
+      renderSimulator();
+    });
+  </script>
+</body>
+</html>
